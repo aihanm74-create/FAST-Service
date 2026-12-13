@@ -10,3 +10,6 @@ media/
 *.sqlite3
 .vscode/
 .idea/
+backup_data.json
+postgres_backup.json
+import_data.json

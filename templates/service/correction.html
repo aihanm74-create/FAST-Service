@@ -1,0 +1,2 @@
+{% extends 'service/base.html' %}
+{% load i18n fast_format %}{% block content %}<h1>{% translate "Жөндеу жазбасын түзету" %}</h1><p>{{ log.asset }} · {{ log.performed_at|date:"d.m.Y" }}</p><div class="card"><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn">{% translate "Сақтау" %}</button> <a class="btn btn-secondary" href="{% url 'history_list' %}">{% translate "Бас тарту" %}</a></form></div>{% endblock %}

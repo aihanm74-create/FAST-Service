@@ -1,0 +1,50 @@
+{% extends 'service/base.html' %}
+{% load i18n fast_format %}
+{% block title %}{% translate "Орындалған жұмысты тіркеу" %} — FAST Service{% endblock %}
+
+{% block content %}
+<div class="header-bar">
+    <div>
+        <div class="mono" style="color:var(--brand); font-weight:600; margin-bottom:4px;">{{ schedule.asset.asset_tag }} • {{ schedule.get_kind_display|localize_label }}</div>
+        <h1>{% translate "Орындалған жұмысты тіркеу" %}</h1>
+        <p>{{ schedule.asset.title|catalog_label }} • Келесі ТҚК автоматты түрде <strong>+{{ schedule.asset.interval_days }} {% translate "күн" %}</strong> аралықпен есептеледі</p>
+    </div>
+</div>
+
+<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:24px; align-items:start;">
+    <div class="card">
+        <form method="post" novalidate class="form-stack">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="field-box">
+                <label for="{{ field.id_for_label }}">{{ field.label|localize_label }}</label>
+                {{ field }}
+                {{ field.errors }}
+            </div>
+            {% endfor %}
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap; padding-top:6px;">
+                <button type="submit" class="btn">{% translate "Сақтау және келесі күнді есептеу" %}</button>
+                <a href="{% url 'asset_detail' schedule.asset.pk %}" class="btn btn-secondary">{% translate "Бас тарту" %}</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="card" style="padding:18px; display:flex; flex-direction:column; gap:16px;">
+        <div class="viewer-3d" data-3d-kind="{{ schedule.asset.category.model_3d_type }}" data-3d-state="{{ schedule.asset.state }}">
+            <div class="viewer-hud">
+                <span class="viewer-chip mono">{{ schedule.asset.asset_tag }}</span>
+                <span class="viewer-chip">{% translate "3D бақылау" %}</span>
+            </div>
+        </div>
+        <div style="padding:14px; background:var(--bg-canvas); border-radius:14px; font-size:13.5px;">
+            <div style="font-weight:700; margin-bottom:6px;">{% translate "Тапсырма анықтамасы" %}</div>
+            <div style="color:var(--text-secondary); margin-bottom:8px;">{{ schedule.instruction|default:"Жоспарлы регламенттік тексеру." }}</div>
+            <div style="color:var(--text-muted);">
+                {% translate "Жоспарлы мерзімі" %}: <strong>{{ schedule.planned_date|date:"d.m.Y" }}</strong><br>
+                {% translate "Бекітілген аралық" %}: <strong>{{ schedule.asset.interval_days }} {% translate "күн" %}</strong>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

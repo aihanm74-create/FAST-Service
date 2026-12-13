@@ -1,0 +1,92 @@
+{% extends 'service/base.html' %}
+{% load i18n fast_format %}
+{% block title %}{% translate "Клиент тапсырыстары" %} — FAST Service{% endblock %}
+
+{% block content %}
+<div class="header-bar">
+    <div>
+        <h1>{% translate "Клиент тапсырыстары" %}</h1>
+        <p>{% if is_manager %}{% translate "Клиенттерден түскен өтінімдерді растау және инженерлерге бөлу" %}{% else %}{% translate "Жабдыққа техникалық қызмет көрсету және жөндеу тапсырыстары" %}{% endif %}</p>
+    </div>
+    <a href="{% url 'order_create' %}" class="btn">+ {% translate "Жаңа тапсырыс беру" %}</a>
+</div>
+
+<form method="get" class="card" style="margin-bottom:22px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+    <select name="status" class="field-control" style="max-width:280px;">
+        <option value="">{% translate "Барлық мәртебелер" %}</option>
+        {% for val, label in status_choices %}
+        <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label|localize_label }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-sm">{% translate "Сүзу" %}</button>
+    <a href="{% url 'order_list' %}" class="btn btn-secondary btn-sm">{% translate "Барлығы" %}</a>
+</form>
+
+<div class="card card-table">
+    <table>
+        <thead>
+            <tr>
+                <th>№</th>
+                <th>{% translate "Жабдық" %}</th>
+                <th>{% translate "Тапсырыс беруші" %}</th>
+                <th>{% translate "Түрі / Басымдық" %}</th>
+                <th>{% translate "Қалаулы күн" %}</th>
+                <th>{% translate "Сипаттама" %}</th>
+                <th>{% translate "Мәртебе" %}</th>
+                {% if is_manager %}<th>{% translate "Басшы шешімі" %}</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for o in orders %}
+            <tr>
+                <td class="mono">#{{ o.pk }}</td>
+                <td>
+                    <a href="{% url 'asset_detail' o.asset.pk %}" style="font-weight:700; color:var(--brand);">{{ o.asset.title|catalog_label }}</a><br>
+                    <small class="mono" style="color:var(--text-muted);">{{ o.asset.asset_tag }}</small>
+                </td>
+                <td>
+                    <strong>{{ o.client.get_full_name|default:o.client.username }}</strong><br>
+                    <small style="color:var(--text-muted);">{{ o.contact_phone }}</small>
+                </td>
+                <td>
+                    {{ o.get_service_kind_display|localize_label }}<br>
+                    <small style="color:var(--warn); font-weight:600;">{{ o.get_urgency_display|localize_label }}</small>
+                </td>
+                <td>{{ o.desired_date|date:"d.m.Y" }}</td>
+                <td>{{ o.description }}</td>
+                <td>
+                    {% if o.status == 'new' %}
+                    <span class="pill pill-warn">{{ o.get_status_display|localize_label }}</span>
+                    {% elif o.status == 'approved' %}
+                    <span class="pill pill-ok">{{ o.get_status_display|localize_label }}</span>
+                    {% else %}
+                    <span class="pill pill-danger">{{ o.get_status_display|localize_label }}</span>
+                    {% endif %}
+                </td>
+                {% if is_manager %}
+                <td>
+                    {% if o.status == 'new' %}
+                    <form method="post" action="{% url 'order_decide' o.pk %}" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                        {% csrf_token %}
+                        <select name="engineer_id" class="field-control" style="padding:6px 10px; font-size:12.5px; width:auto;">
+                            <option value="">{% translate "Инженер таңдау..." %}</option>
+                            {% for eng in engineers %}
+                            <option value="{{ eng.id }}">{{ eng.get_full_name|default:eng.username }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" name="action" value="approve" class="btn btn-sm">{% translate "Қабылдау" %}</button>
+                        <button type="submit" name="action" value="reject" class="btn btn-danger btn-sm">{% translate "Бас тарту" %}</button>
+                    </form>
+                    {% else %}
+                    <span style="font-size:12.5px; color:var(--text-muted);">{% translate "Шешім қабылданған" %}</span>
+                    {% endif %}
+                </td>
+                {% endif %}
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:28px;">{% translate "Тапсырыстар табылмады." %}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

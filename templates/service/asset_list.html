@@ -1,0 +1,108 @@
+{% extends 'service/base.html' %}
+{% load i18n fast_format %}
+{% block title %}{% translate "Жабдықтар тізілімі" %} — FAST Service{% endblock %}
+
+{% block content %}
+<div class="header-bar">
+    <div>
+        <h1>{% translate "Жабдықтар тізілімі" %}</h1>
+        <p>{% translate "Интерактивті 3D модельдер, техникалық аралықтар және келесі ТҚК мерзімі" %}</p>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="{% url 'order_create' %}" class="btn btn-secondary">+ {% translate "Тапсырыс беру" %}</a>
+        {% if is_manager %}
+        <a href="{% url 'asset_create' %}" class="btn">+ {% translate "Жаңа жабдық" %}</a>
+        {% endif %}
+    </div>
+</div>
+
+<form method="get" class="card" style="margin-bottom:24px; display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:14px; align-items:end;">
+    <div class="field-box">
+        <label>{% translate "Іздеу" %}</label>
+        <input type="text" name="q" value="{{ q }}" class="field-control" placeholder="{% translate 'Атауы, инв. № немесе учаске...' %}">
+    </div>
+    <div class="field-box">
+        <label>{% translate "Күйі бойынша сүзгі" %}</label>
+        <select name="state" class="field-control">
+            <option value="">{% translate "Барлық күйлер" %}</option>
+            {% for val, label in state_choices %}
+            <option value="{{ val }}" {% if state_filter == val %}selected{% endif %}>{{ label|localize_label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="field-box">
+        <label>{% translate "Санат" %}</label>
+        <select name="category" class="field-control">
+            <option value="">{% translate "Барлық санаттар" %}</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if category_filter == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.title|catalog_label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="field-box"><label>{% translate "ТҚК мерзімі" %}</label><select name="due" class="field-control"><option value="">{% translate "Барлығы" %}</option><option value="overdue" {% if due == 'overdue' %}selected{% endif %}>{% translate "Мерзімі өткен" %}</option><option value="soon" {% if due == 'soon' %}selected{% endif %}>{% translate "Келесі 14 күн" %}</option><option value="missing" {% if due == 'missing' %}selected{% endif %}>{% translate "Мерзімі жоқ" %}</option></select></div>
+    <div class="field-box"><label>{% translate "Сұрыптау" %}</label><select name="sort" class="field-control"><option value="due">{% translate "ТҚК күні" %}</option><option value="name" {% if sort == 'name' %}selected{% endif %}>{% translate "Атауы" %}</option><option value="tag" {% if sort == 'tag' %}selected{% endif %}>Инв. №</option></select></div>
+    {% if is_manager %}<label><input type="checkbox" name="archived" value="1" {% if show_archived %}checked{% endif %}> {% translate "Архивті көрсету" %}</label>{% endif %}
+    <input type="hidden" name="view" value="{{ view_mode }}">
+    <div style="display:flex; gap:8px;">
+        <button type="submit" class="btn">{% translate "Қолдану" %}</button>
+        <a href="{% url 'asset_list' %}" class="btn btn-secondary">{% translate "Тазарту" %}</a>
+    </div>
+</form>
+
+<div class="header-bar"><strong>{{ page.paginator.count }} {% translate "жабдық" %}</strong><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-secondary" href="?{{ params }}&view=cards">{% translate "Карточкалар" %}</a><a class="btn btn-secondary" href="?{{ params }}&view=table">{% translate "Кесте" %}</a><a class="btn btn-secondary" href="?{{ params }}&export=csv">{% translate "CSV жүктеу" %}</a></div></div>
+{% if view_mode == 'table' %}<div class="card" style="overflow:auto"><table><thead><tr><th>Инв. №</th><th>{% translate "Атауы" %}</th><th>{% translate "Күйі" %}</th><th>{% translate "ТҚК күні" %}</th></tr></thead><tbody>{% for asset in assets %}<tr><td>{{ asset.asset_tag }}</td><td><a href="{% url 'asset_detail' asset.pk %}">{{ asset.title|catalog_label }}</a></td><td>{{ asset.get_state_display|localize_label }} {% if asset.is_archived %} / Архив{% endif %}</td><td class="{% if asset.service_overdue %}due-late{% endif %}">{{ asset.next_service_at|date:"d.m.Y"|default:"—" }}</td></tr>{% empty %}<tr><td colspan="4">{% translate "Жабдық табылмады" %}</td></tr>{% endfor %}</tbody></table></div>{% else %}
+<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%,310px), 1fr)); gap:20px;">
+    {% for asset in assets %}
+    <div class="card equipment-card" style="padding:18px; display:flex; flex-direction:column; gap:14px;">
+        <div class="viewer-3d" data-3d-kind="{{ asset.category.model_3d_type }}" data-3d-state="{{ asset.state }}">
+            <div class="viewer-hud">
+                <span class="viewer-chip mono">{{ asset.asset_tag }}</span>
+                <span class="viewer-chip">{% translate "Тінтуірмен бұрыңыз ↻" %}</span>
+            </div>
+        </div>
+
+        <div>
+            <div class="equipment-meta">
+                <span style="font-size:12px; color:var(--text-muted); font-weight:600;">{{ asset.category.title|catalog_label }}</span>
+                {% if asset.is_archived %}
+                <span class="pill pill-neutral">{% translate "Архивте" %}</span>
+                {% elif asset.state == 'operational' %}
+                <span class="pill pill-ok">{{ asset.get_state_display|localize_label }}</span>
+                {% elif asset.state == 'attention' %}
+                <span class="pill pill-warn">{{ asset.get_state_display|localize_label }}</span>
+                {% else %}
+                <span class="pill pill-danger">{{ asset.get_state_display|localize_label }}</span>
+                {% endif %}
+            </div>
+
+            <a href="{% url 'asset_detail' asset.pk %}" class="equipment-title" title="{{ asset.title|catalog_label }}">
+                {{ asset.title|catalog_label }}
+            </a>
+            <div class="equipment-zone">{{ asset.zone|catalog_label }}</div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:12px; background:var(--bg-canvas); border-radius:12px; font-size:13px;">
+            <div>
+                <div style="color:var(--text-muted); font-size:11.5px;">{% translate "ТҚК аралығы" %}</div>
+                <strong>{{ asset.interval_days }} {% translate "күн" %}</strong>
+            </div>
+            <div>
+                <div style="color:var(--text-muted); font-size:11.5px;">{% translate "Келесі ТҚК күні" %}</div>
+                <strong class="{% if asset.service_overdue %}due-late{% else %}due-normal{% endif %}">{{ asset.next_service_at|date:"d.m.Y"|default:"—" }}</strong>{% if asset.service_overdue %}<small class="due-late due-label">{% translate "Мерзімі өткен" %}</small>{% endif %}
+            </div>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:auto;">
+            <a href="{% url 'asset_detail' asset.pk %}" class="btn btn-secondary btn-sm" style="flex:1;">Паспорт</a>
+            <a href="{% url 'order_create' %}?asset={{ asset.pk }}" class="btn btn-sm" style="flex:1;">{% translate "Тапсырыс беру" %}</a>
+        </div>
+    </div>
+    {% empty %}
+    <div class="card" style="grid-column: 1 / -1; text-align:center; color:var(--text-muted); padding:40px;">
+        {% translate "Сұраныс бойынша жабдық табылмады." %}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+<div style="display:flex;justify-content:center;align-items:center;gap:14px;margin:24px 0">{% if page.has_previous %}<a class="btn btn-secondary" href="?{{ params }}&view={{ view_mode }}&page={{ page.previous_page_number }}">← {% translate "Алдыңғы" %}</a>{% endif %}<span>{{ page.number }} / {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="btn btn-secondary" href="?{{ params }}&view={{ view_mode }}&page={{ page.next_page_number }}">{% translate "Келесі" %} →</a>{% endif %}</div>
+{% endblock %}

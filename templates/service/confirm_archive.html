@@ -1,0 +1,17 @@
+{% extends 'service/base.html' %}
+{% load i18n fast_format %}
+{% block title %}{% translate "Архивтеуді растау" %} — FAST Service{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:540px; margin:40px auto;">
+    <h2 style="margin-top:0;">{% if asset.is_archived %}{% translate "Жабдықты архивтен қайтару" %}{% else %}{% translate "Жабдықты архивтеу" %}{% endif %}</h2>
+    <p style="color:var(--text-secondary);">
+        <strong>{{ asset.title|catalog_label }} ({{ asset.asset_tag }})</strong> жабдығының барлық жөндеу тарихы сақталады.
+    </p>
+    <form method="post" style="display:flex; gap:10px; margin-top:20px;">
+        {% csrf_token %}
+        <button type="submit" class="btn">Растау</button>
+        <a href="{% url 'asset_detail' asset.pk %}" class="btn btn-secondary">{% translate "Бас тарту" %}</a>
+    </form>
+</div>
+{% endblock %}

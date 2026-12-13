@@ -1,0 +1,20 @@
+{% extends 'service/base.html' %}
+{% block title %}{% if request.session.fast_language == 'ru' %}Личный кабинет{% else %}Жеке кабинет{% endif %} — FAST Service{% endblock %}
+{% block content %}
+<div class="header-bar"><div><h1>{% if request.session.fast_language == 'ru' %}Личный кабинет{% else %}Жеке кабинет{% endif %}</h1><p>{% if request.session.fast_language == 'ru' %}Управление профилем и безопасностью аккаунта{% else %}Профиль мен есептік жазба қауіпсіздігін басқару{% endif %}</p></div></div>
+<div class="profile-grid">
+<section class="card profile-card profile-summary">
+{% if profile.photo %}<img class="profile-avatar" id="avatar-preview" src="{% url 'profile_photo' %}" alt="Avatar">{% else %}<div class="profile-avatar" id="avatar-placeholder">{{ request.user.get_username|first|upper }}</div><img class="profile-avatar" id="avatar-preview" alt="Avatar" hidden style="display:none">{% endif %}
+<h2>{{ request.user.get_full_name|default:request.user.username }}</h2><p>@{{ request.user.username }}</p><span class="pill pill-ok">{{ role_label }}</span>
+</section>
+<section class="card profile-card"><h2>{% if request.session.fast_language == 'ru' %}Персональные данные{% else %}Жеке деректер{% endif %}</h2><p>{% if request.session.fast_language == 'ru' %}Обновите контактную информацию и фотографию{% else %}Байланыс деректері мен фотосуретті жаңартыңыз{% endif %}</p>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.non_field_errors }}
+<div class="profile-fields">
+<div class="profile-field"><label for="{{ form.first_name.id_for_label }}">{% if request.session.fast_language == 'ru' %}Имя{% else %}Аты{% endif %}</label>{{ form.first_name }}{{ form.first_name.errors }}</div>
+<div class="profile-field"><label for="{{ form.last_name.id_for_label }}">{% if request.session.fast_language == 'ru' %}Фамилия{% else %}Тегі{% endif %}</label>{{ form.last_name }}{{ form.last_name.errors }}</div>
+<div class="profile-field profile-wide"><label for="{{ form.email.id_for_label }}">{% if request.session.fast_language == 'ru' %}Электронная почта{% else %}Электрондық пошта{% endif %}</label>{{ form.email }}{{ form.email.errors }}</div>
+<div class="profile-field profile-wide"><label for="{{ form.photo.id_for_label }}">{% if request.session.fast_language == 'ru' %}Фотография профиля{% else %}Профиль фотосуреті{% endif %}</label>{{ form.photo }}{{ form.photo.errors }}<span class="profile-help">JPG / PNG · 5 MB</span></div>
+</div><div class="profile-actions"><button class="btn" type="submit">{% if request.session.fast_language == 'ru' %}Сохранить изменения{% else %}Өзгерістерді сақтау{% endif %}</button><a class="btn btn-secondary" href="{% url 'profile' %}">{% if request.session.fast_language == 'ru' %}Отмена{% else %}Бас тарту{% endif %}</a></div></form></section></div>
+<section class="card profile-card profile-security"><h2>{% if request.session.fast_language == 'ru' %}Безопасность{% else %}Қауіпсіздік{% endif %}</h2><p>{% if request.session.fast_language == 'ru' %}Измените пароль для защиты аккаунта{% else %}Есептік жазбаны қорғау үшін құпиясөзді өзгертіңіз{% endif %}</p><a class="btn btn-secondary" href="{% url 'password_change' %}">{% if request.session.fast_language == 'ru' %}Изменить пароль{% else %}Құпиясөзді өзгерту{% endif %}</a></section>
+<script>let avatarUrl;document.getElementById('id_photo')?.addEventListener('change',e=>{const f=e.target.files[0];if(!f||!f.type.startsWith('image/')||f.size>5242880)return;if(avatarUrl)URL.revokeObjectURL(avatarUrl);avatarUrl=URL.createObjectURL(f);const img=document.getElementById('avatar-preview');img.src=avatarUrl;img.hidden=false;img.style.display='block';const placeholder=document.getElementById('avatar-placeholder');if(placeholder)placeholder.style.display='none';});</script>
+{% endblock %}

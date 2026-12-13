@@ -1,0 +1,46 @@
+{% extends 'service/base.html' %}
+{% load i18n fast_format %}
+{% block title %}{% translate "Жүйеге кіру" %} — FAST Service{% endblock %}
+
+{% block content %}
+<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:28px; align-items:center; max-width:960px; margin:32px auto;">
+    <div class="card" style="padding:20px;">
+        <div class="viewer-3d viewer-3d-lg" data-3d-kind="robot" data-3d-state="operational">
+            <div class="viewer-hud">
+                <span class="viewer-chip">FAST Service 3D Engine</span>
+                <span class="viewer-chip">{% translate "Индустриялық ТҚК" %}</span>
+            </div>
+        </div>
+        <div style="margin-top:16px;">
+            <h2 style="margin:0 0 6px; font-size:20px;">FAST Service платформасы</h2>
+            <p style="margin:0; font-size:13.5px; color:var(--text-secondary);">
+                Жабдықтарды 3D форматта бақылау, клиенттік тапсырыстарды қабылдау және келесі ТҚК мерзімін автоматты есептеу.
+            </p>
+        </div>
+    </div>
+
+    <div class="card">
+        <h1 style="font-size:26px; margin:0 0 6px;">{% translate "Жүйеге кіру" %}</h1>
+        <p style="color:var(--text-secondary); font-size:14px; margin:0 0 22px;">{% translate "Рөліңіз бойынша тіркелгі деректерін енгізіңіз" %}</p>
+
+        <form method="post" class="form-stack">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="field-box">
+                <label for="{{ field.id_for_label }}">{{ field.label|localize_label }}</label>
+                <input type="{{ field.field.widget.input_type }}" name="{{ field.name }}" id="{{ field.id_for_label }}" class="field-control" required>
+                {{ field.errors }}
+            </div>
+            {% endfor %}
+            {% if form.non_field_errors %}
+            <div class="alert error">{{ form.non_field_errors }}</div>
+            {% endif %}
+            <button type="submit" class="btn" style="width:100%;">{% translate "Кіру" %}</button>
+        </form>
+
+        <p style="font-size:13px; color:var(--text-secondary); margin:18px 0 0; text-align:center;">
+            {% translate "Тіркелгіңіз жоқ па?" %} <a href="{% url 'register' %}" style="color:var(--brand); font-weight:600;">{% translate "Тіркелу" %}</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

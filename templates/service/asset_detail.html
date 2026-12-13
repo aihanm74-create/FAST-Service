@@ -1,0 +1,133 @@
+{% extends 'service/base.html' %}
+{% load i18n fast_format %}
+{% load fast_format %}
+{% block title %}{{ asset.title|catalog_label }} — FAST Service{% endblock %}
+
+{% block content %}
+<div class="header-bar">
+    <div>
+        <div class="mono" style="color:var(--brand); font-weight:600; margin-bottom:4px;">{{ asset.asset_tag }} • {{ asset.category.title|catalog_label }}</div>
+        <h1>{{ asset.title|catalog_label }}</h1>
+        <p>{{ asset.zone|catalog_label }} • Қызмет көрсету аралығы: <strong>{{ asset.interval_days }} {% translate "күн" %}</strong></p>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="{% url 'order_create' %}?asset={{ asset.pk }}" class="btn btn-secondary">+ {% translate "Қызметке тапсырыс" %}</a>
+        {% if is_manager %}
+        <a href="{% url 'schedule_create' %}?asset={{ asset.pk }}" class="btn">+ {% translate "Кестеге қосу" %}</a>
+        <a href="{% url 'asset_edit' asset.pk %}" class="btn btn-secondary">{% translate "Өңдеу" %}</a>
+        <a href="{% url 'asset_archive' asset.pk %}" class="btn btn-secondary">{% if asset.is_archived %}{% translate "Архивтен шығару" %}{% else %}Архивтеу{% endif %}</a>
+        {% endif %}
+    </div>
+</div>
+
+<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:22px; margin-bottom:28px; align-items:stretch;">
+    <div class="card" style="padding:16px;">
+        <div class="viewer-3d viewer-3d-lg" data-3d-kind="{{ asset.category.model_3d_type }}" data-3d-state="{{ asset.state }}">
+            <div class="viewer-hud">
+                <span class="viewer-chip">{{ asset.category.get_model_3d_type_display|localize_label }}</span>
+                <span class="viewer-chip">{% translate "Интерактивті 3D шолу" %}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:16px;">
+        <div>
+            <h3 style="margin:0 0 14px; font-size:17px;">{% translate "Техникалық паспорт және регламент" %}</h3>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+                <div style="padding:14px; background:var(--bg-canvas); border-radius:14px;">
+                    <div style="font-size:12px; color:var(--text-muted);">{% translate "Соңғы қызмет күні" %}</div>
+                    <div style="font-size:19px; font-weight:700; margin-top:4px;">{{ asset.last_service_at|date:"d.m.Y"|default:"Тіркелмеген" }}</div>
+                </div>
+                <div style="padding:14px; background:var(--brand-soft); border-radius:14px;">
+                    <div style="font-size:12px; color:var(--brand); font-weight:600;">{% translate "Келесі есептелген ТҚК" %}</div>
+                    <div class="{% if asset.service_overdue %}due-late{% else %}due-normal{% endif %}" style="font-size:19px; font-weight:800; margin-top:4px;">{{ asset.next_service_at|date:"d.m.Y"|default:"Белгіленбеген" }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div style="padding:14px; background:var(--bg-canvas); border-radius:14px; font-size:14px; color:var(--text-secondary);">
+            <strong>Ескертпе:</strong> {{ asset.notes|default:"Қосымша техникалық сипаттама енгізілмеген." }}
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:13px; color:var(--text-muted);">{% translate "Ағымдағы күйі" %}:</span>
+            <span class="pill {% if asset.state == 'operational' %}pill-ok{% elif asset.state == 'attention' %}pill-warn{% else %}pill-danger{% endif %}">
+                {% if asset.is_archived %}Архивтелген{% else %}{{ asset.get_state_display|localize_label }}{% endif %}
+            </span>
+        </div>
+    </div>
+</div>
+
+<section style="margin-bottom:28px;">
+    <h2 style="font-size:19px; margin:0 0 12px;">{% translate "Ашық қызмет көрсету кестесі" %}</h2>
+    <div class="card card-table">
+        <table>
+            <thead>
+                <tr>
+                    <th>{% translate "Жұмыс түрі" %}</th>
+                    <th>{% translate "Жоспарлы күні" %}</th>
+                    <th>{% translate "Мәртебе" %}</th>
+                    <th>{% translate "Инженер" %}</th>
+                    <th>Тапсырма</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in open_schedules %}
+                <tr>
+                    <td>{{ s.get_kind_display|localize_label }}</td>
+                    <td>{{ s.planned_date|date:"d.m.Y" }}</td>
+                    <td>
+                        {% if s.is_overdue %}
+                        <span class="pill pill-danger">Мерзімі өткен (+{{ s.days_overdue }} күн)</span>
+                        {% else %}
+                        <span class="pill pill-ok">Жоспарда</span>
+                        {% endif %}
+                    </td>
+                    <td>{% if s.engineer %}{{ s.engineer.get_full_name|default:s.engineer.username }}{% else %}{{ "Тағайындалмаған" }}{% endif %}</td>
+                    <td>{{ s.instruction|default:"—" }}</td>
+                    <td style="text-align:right;">
+                        {% if is_engineer %}
+                        <a href="{% url 'complete_schedule' s.pk %}" class="btn btn-sm">{% translate "Орындалуын тіркеу" %}</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" style="text-align:center; color:var(--text-muted);">{% translate "Ашық тапсырмалар жоқ." %}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section>
+    <h2 style="font-size:19px; margin:0 0 12px;">{% translate "Жөндеу және ТҚК тарихы" %}</h2>
+    <div class="card card-table">
+        <table>
+            <thead>
+                <tr>
+                    <th>{% translate "Орындалған күн" %}</th>
+                    <th>{% translate "Орындалған жұмыс" %}</th>
+                    <th>{% translate "Бөлшектер" %}</th>
+                    <th>{% translate "Шығын" %}</th>
+                    <th>{% translate "Инженер" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td><strong>{{ log.performed_at|date:"d.m.Y" }}</strong></td>
+                    <td>{{ log.summary }}</td>
+                    <td>{{ log.parts_used|default:"—" }}</td>
+                    <td>{{ log.cost|money }}</td>
+                    <td>{% if log.engineer %}{{ log.engineer.get_full_name|default:log.engineer.username }}{% else %}{{ "—" }}{% endif %}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" style="text-align:center; color:var(--text-muted);">{% translate "Бұл жабдық бойынша жөндеу тарихы жоқ." %}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+<div class="card" style="margin-top:20px"><h2>{% translate "Жабдықтың QR-коды" %}</h2><img width="160" height="160" alt="QR" src="{% url 'asset_qr' asset.pk %}"><p>{% translate "QR-код жабдық карточкасының мекенжайын қамтиды." %}</p><a class="btn btn-secondary" download="{{ asset.asset_tag }}.svg" href="{% url 'asset_qr' asset.pk %}">{% translate "Жүктеу" %}</a></div>
+{% endblock %}

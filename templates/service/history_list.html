@@ -1,0 +1,52 @@
+{% extends 'service/base.html' %}
+{% load i18n fast_format %}
+{% load fast_format %}
+{% block title %}{% translate "Жөндеу тарихы" %} — FAST Service{% endblock %}
+
+{% block content %}
+<div class="header-bar">
+    <div>
+        <h1>{% translate "Жөндеу және ТҚК тарихы" %}</h1>
+        <p>Барлық орындалған техникалық қызмет көрсету мен жөндеу жұмыстарының журналы</p>
+    </div>
+</div>
+
+<form method="get" class="card" style="margin-bottom:22px; display:flex; gap:12px; flex-wrap:wrap;">
+    <input type="text" name="q" value="{{ q }}" class="field-control" style="flex:1; min-width:240px;" placeholder="Жабдық атауы, инв. № немесе жұмыс сипаттамасы...">
+    <button type="submit" class="btn">{% translate "Іздеу" %}</button>
+    <a href="{% url 'history_list' %}" class="btn btn-secondary">{% translate "Тазарту" %}</a>
+</form>
+
+<div class="card card-table">
+    <table>
+        <thead>
+            <tr>
+                <th>{% translate "Күні" %}</th>
+                <th>{% translate "Жабдық" %}</th>
+                <th>{% translate "Орындалған жұмыстар" %}</th>
+                <th>{% translate "Бөлшектер" %}</th>
+                <th>{% translate "Шығын" %}</th>
+                <th>{% translate "Инженер" %}</th>{% if is_manager %}<th>{% translate "Әрекет" %}</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td><strong>{{ log.performed_at|date:"d.m.Y" }}</strong></td>
+                <td>
+                    <a href="{% url 'asset_detail' log.asset.pk %}" style="font-weight:700; color:var(--brand);">{{ log.asset.title|catalog_label }}</a><br>
+                    <small class="mono" style="color:var(--text-muted);">{{ log.asset.asset_tag }}</small>
+                </td>
+                <td>{{ log.summary }}</td>
+                <td>{{ log.parts_used|default:"—" }}</td>
+                <td>{{ log.cost|money }}</td>
+                <td>{% if log.engineer %}{{ log.engineer.get_full_name|default:log.engineer.username }}{% else %}{{ "—" }}{% endif %}</td>
+                {% if is_manager %}<td><a class="btn btn-secondary" href="{% url 'correct_history' log.pk %}">{% translate "Түзету" %}</a></td>{% endif %}
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Жазбалар табылмады.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'service/base.html' %}
+{% load i18n fast_format %}
+{% block title %}{{ page_title }} — FAST Service{% endblock %}
+
+{% block content %}
+<div class="header-bar">
+    <div>
+        <h1>{{ page_title }}</h1>
+        <p>{% translate "Жабдық паспорты, 3D санаты және қызмет көрсету аралығы" %}</p>
+    </div>
+</div>
+
+<div class="card" style="max-width:680px;">
+    <form method="post" novalidate class="form-stack">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="field-box">
+            <label for="{{ field.id_for_label }}">{{ field.label|localize_label }}</label>
+            {{ field }}
+            {{ field.errors }}
+        </div>
+        {% endfor %}
+        <div style="display:flex; gap:10px; padding-top:6px;">
+            <button type="submit" class="btn">{% translate "Сақтау" %}</button>
+            <a href="{% url 'asset_list' %}" class="btn btn-secondary">{% translate "Артқа" %}</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -5,5 +5,5 @@ reportlab>=4,<5
 Pillow>=10,<13
 gunicorn
 whitenoise
-dj-database-url
+dj-database-url>=2.2,<4
 psycopg[binary]>=3.2,<4
